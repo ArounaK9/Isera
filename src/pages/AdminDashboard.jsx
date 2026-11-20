@@ -1,160 +1,146 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dashboardApi } from '../api';
-import AdminShell, { T, fmt, Icon } from '../components/AdminShell';
 import toast from 'react-hot-toast';
 
-const STATUS = {
-  pending: { label: 'En attente', color: T.warn }, confirmed: { label: 'Confirmée', color: '#8fd0ff' },
-  shipped: { label: 'Expédiée', color: '#c3b1ff' }, delivered: { label: 'Livrée', color: T.accent },
-  cancelled: { label: 'Annulée', color: T.danger },
-};
+const statusLabel = { pending: 'En attente', confirmed: 'Confirmée', shipped: 'Expédiée', delivered: 'Livrée', cancelled: 'Annulée' };
+const statusColor = { pending: '#c2410c', confirmed: '#9a7b4f', shipped: '#b8955e', delivered: 'var(--green)', cancelled: 'var(--red)' };
 
-function useCountUp(target, duration = 1100) {
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setV(target); return; }
-    let raf, start;
-    const step = ts => {
-      if (!start) start = ts;
-      const p = Math.min((ts - start) / duration, 1);
-      setV(target * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
-  return v;
-}
-
-function StatCard({ icon, label, value, suffix = '', tone }) {
-  const v = useCountUp(value);
-  return (
-    <div className="mk-glass mk-lift" style={{ padding: 20 }}>
-      <span style={{ width: 36, height: 36, borderRadius: 11, background: T.glassStrong, display: 'grid', placeItems: 'center', color: tone || T.text, marginBottom: 18 }}><Icon name={icon} /></span>
-      <div style={{ fontSize: 28, fontWeight: 500, lineHeight: 1 }}>{fmt(v)}<span style={{ fontSize: 14, color: T.sub, marginLeft: 6 }}>{suffix}</span></div>
-      <div style={{ fontSize: 13, color: T.sub, marginTop: 8 }}>{label}</div>
-    </div>
-  );
-}
-
-function SalesChart({ data }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setOn(true), 150); return () => clearTimeout(t); }, []);
-  const max = Math.max(...data.map(d => d.revenue), 1);
-  const W = 420, H = 190, base = 160, bw = 34, gap = (W - bw * data.length) / (data.length + 1);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Chiffre d'affaires des 7 derniers jours">
-      {[0.25, 0.5, 0.75, 1].map(f => <line key={f} x1="0" x2={W} y1={base - f * 130} y2={base - f * 130} stroke="rgba(255,255,255,0.1)" strokeDasharray="3 5" />)}
-      {data.map((d, i) => {
-        const h = Math.max((d.revenue / max) * 130, d.revenue > 0 ? 4 : 2);
-        const x = gap + i * (bw + gap);
-        return (
-          <g key={d.date}>
-            <rect x={x} y={base - h} width={bw} height={h} rx="8" fill={i === data.length - 1 ? T.accent : 'rgba(255,255,255,0.55)'}
-              style={{ transformBox: 'fill-box', transformOrigin: 'bottom', transform: on ? 'scaleY(1)' : 'scaleY(0)', transition: `transform .8s cubic-bezier(.2,.8,.2,1) ${i * 70}ms` }}>
-              <title>{`${fmt(d.revenue)} XOF · ${d.orders} commande${d.orders > 1 ? 's' : ''}`}</title>
-            </rect>
-            <text x={x + bw / 2} y={base + 22} textAnchor="middle" fontSize="11" fill="rgba(255,255,255,0.6)">{new Date(d.date).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-export default function AdminDashboard() {
-  const navigate = useNavigate();
+export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    dashboardApi.stats().then(r => setData(r.data)).catch(() => toast.error('Impossible de charger les statistiques')).finally(() => setLoading(false));
+    dashboardApi.stats()
+      .then(r => setData(r.data))
+      .catch(() => toast.error('Erreur de chargement'))
+      .finally(() => setLoading(false));
   }, []);
 
-  const h = new Date().getHours();
-  const greet = h < 6 ? 'Bonne nuit' : h < 18 ? 'Bonjour' : 'Bonsoir';
-  const weekly = data?.weeklySales || [];
-  const low = data?.lowStock || [];
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', flexDirection: 'column', gap: 20 }}>
+      <div className="loader-ring" />
+      <span style={{ fontSize: 11, letterSpacing: '0.3em', color: '#a8a29e', textTransform: 'uppercase' }}>Chargement…</span>
+    </div>
+  );
+
+  const stats = [
+    { label: 'Chiffre d\'affaires', value: `${(data?.totalRevenue || 0).toLocaleString('fr-FR')} €`, trend: '+12.4%', up: true },
+    { label: 'Commandes', value: data?.totalOrders || 0, trend: `${data?.pendingOrders || 0} en attente`, up: true },
+    { label: 'Produits actifs', value: data?.activeProducts || 0, trend: 'Sur catalogue', up: null },
+    { label: 'Clients', value: data?.totalCustomers || 0, trend: '+28 cette semaine', up: true },
+  ];
+
+  const maxSales = Math.max(...(data?.weeklySales?.map(d => d.revenue) || [1]), 1);
+  const days = ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'];
 
   return (
-    <AdminShell
-      title={`${greet}, bienvenue`}
-      subtitle={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
-      actions={<button className="btn-primary" onClick={() => navigate('/admin/products/new')}><Icon name="plus" size={16} /> Nouveau produit</button>}>
-      {loading ? (
-        <div className="mk-glass" style={{ padding: 60, textAlign: 'center', color: T.sub }}>Chargement des statistiques…</div>
-      ) : !data ? (
-        <div className="mk-glass" style={{ padding: 40, textAlign: 'center' }}>
-          <div style={{ fontSize: 18, marginBottom: 8 }}>Statistiques indisponibles</div>
-          <div style={{ color: T.sub }}>Vérifiez que le serveur répond, puis rechargez la page.</div>
+    <div>
+      {/* Topbar */}
+      <div style={{ padding: '16px 32px', borderBottom: '1px solid #e8e5e0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fff' }}>
+        <div style={{ fontSize: 18, fontWeight: 400, color: '#1c1917' }}>Vue d'ensemble</div>
+        <div style={{ fontSize: 12, color: '#a8a29e' }}>
+          {new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
         </div>
-      ) : (
-        <>
-          <section className="mk-stats">
-            <StatCard icon="trend" label="Chiffre d'affaires" value={data.totalRevenue} suffix="XOF" tone={T.accent} />
-            <StatCard icon="bag" label="Commandes" value={data.totalOrders} />
-            <StatCard icon="clock" label="Commandes en attente" value={data.pendingOrders} tone={T.warn} />
-            <StatCard icon="users" label="Clients" value={data.totalCustomers} />
-            <StatCard icon="box" label="Produits actifs" value={data.activeProducts} />
-            <StatCard icon="alert" label="Stock à surveiller" value={low.length} tone={low.length ? T.danger : T.text} />
-          </section>
+      </div>
 
-          <section className="mk-two">
-            <div className="mk-glass" style={{ padding: 22 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 400 }}>Ventes des 7 derniers jours</h2>
-                  <div style={{ fontSize: 13, color: T.sub, marginTop: 4 }}>Hors commandes annulées</div>
-                </div>
-                <div style={{ fontSize: 22, fontWeight: 500 }}>{fmt(weekly.reduce((s, d) => s + d.revenue, 0))} <span style={{ fontSize: 13, color: T.sub }}>XOF</span></div>
+      <div style={{ padding: 32, background: '#f4f3f0' }}>
+        {/* Stats */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 16, marginBottom: 32 }}>
+          {stats.map(s => (
+            <div key={s.label} className="admin-card" style={{ padding: '20px 24px' }}>
+              <div style={{ fontSize: 10, letterSpacing: '0.2em', color: '#a8a29e', textTransform: 'uppercase', marginBottom: 12 }}>{s.label}</div>
+              <div style={{ fontSize: 28, fontWeight: 200, marginBottom: 4 }}>{s.value}</div>
+              <div style={{ fontSize: 12, color: s.up === true ? 'var(--green)' : s.up === false ? 'var(--red)' : '#78716c' }}>
+                {s.up === true ? '↑ ' : s.up === false ? '↓ ' : ''}{s.trend}
               </div>
-              <SalesChart data={weekly} />
             </div>
+          ))}
+        </div>
 
-            <div className="mk-glass" style={{ padding: 22 }}>
-              <h2 style={{ margin: '0 0 4px', fontSize: 18, fontWeight: 400 }}>Stock à surveiller</h2>
-              <div style={{ fontSize: 13, color: T.sub, marginBottom: 14 }}>Produits sous leur seuil d'alerte</div>
-              {low.length === 0 ? <div style={{ color: T.sub, padding: '24px 0' }}>Tous les stocks sont corrects.</div> : low.map(p => {
-                let im = p.images; try { if (typeof im === 'string') im = JSON.parse(im); } catch { im = []; }
-                return (
-                  <div key={p.id} onClick={() => navigate(`/admin/products/${p.id}/edit`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: `1px solid ${T.border}`, cursor: 'pointer' }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 11, background: T.glassStrong, overflow: 'hidden', flexShrink: 0 }}>{im?.[0] && <img src={im[0]} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
-                      <div style={{ fontSize: 12, color: T.sub }}>{p.brand}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, marginBottom: 24 }}>
+          {/* Sales chart */}
+          <div className="table-wrap">
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #e8e5e0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, fontWeight: 500 }}>Ventes — 7 derniers jours</span>
+              <span style={{ fontSize: 13, color: '#9a7b4f' }}>
+                {data?.weeklySales?.reduce((s, d) => s + d.revenue, 0).toLocaleString('fr-FR')} €
+              </span>
+            </div>
+            <div style={{ padding: 24 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 80, marginBottom: 8 }}>
+                {(data?.weeklySales || []).map((d, i) => (
+                  <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end' }}>
+                    <div title={`${d.revenue.toLocaleString('fr-FR')} €`} style={{
+                      width: '100%',
+                      height: `${Math.round((d.revenue / maxSales) * 100)}%`,
+                      minHeight: 4,
+                      background: 'rgba(154,123,79,0.15)',
+                      borderTop: '2px solid #9a7b4f',
+                      transition: 'height 0.5s ease',
+                    }} />
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {days.map((d, i) => (
+                  <div key={i} style={{ flex: 1, textAlign: 'center', fontSize: 10, color: '#a8a29e' }}>{d}</div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Low stock */}
+          <div className="table-wrap">
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #e8e5e0' }}>
+              <span style={{ fontSize: 13, fontWeight: 500 }}>Stock critique</span>
+            </div>
+            <div style={{ padding: '8px 16px' }}>
+              {data?.lowStock?.length === 0 ? (
+                <div style={{ padding: 24, textAlign: 'center', color: '#a8a29e', fontSize: 13 }}>Aucune alerte</div>
+              ) : (
+                data?.lowStock?.map(p => (
+                  <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 4px', borderBottom: '1px solid #e8e5e0' }}>
+                    <div>
+                      <div style={{ fontSize: 13, color: '#1c1917' }}>{p.name}</div>
+                      <div style={{ fontSize: 11, color: '#a8a29e' }}>{p.brand}</div>
                     </div>
-                    <div style={{ fontSize: 13, color: p.stock <= 1 ? T.danger : T.warn, whiteSpace: 'nowrap' }}>{p.stock} en stock</div>
+                    <span style={{ fontSize: 13, color: p.stock <= 1 ? 'var(--red)' : '#c2410c', fontWeight: 500 }}>{p.stock} restant{p.stock > 1 ? 's' : ''}</span>
                   </div>
-                );
-              })}
+                ))
+              )}
             </div>
-          </section>
+          </div>
+        </div>
 
-          <section className="mk-glass" style={{ padding: 22 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 400 }}>Dernières commandes</h2>
-              <button onClick={() => navigate('/admin/orders')} style={{ background: 'none', border: 'none', color: T.sub, font: 'inherit', fontSize: 13, cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 4 }}>Tout voir</button>
-            </div>
-            {(data.recentOrders || []).length === 0 ? (
-              <div style={{ color: T.sub, padding: '24px 0' }}>Aucune commande pour le moment. Celles passées depuis la boutique apparaîtront ici.</div>
-            ) : data.recentOrders.map(o => {
-              const st = STATUS[o.status] || { label: o.status, color: T.sub };
-              return (
-                <div key={o.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 0', borderTop: `1px solid ${T.border}`, flexWrap: 'wrap' }}>
-                  <div style={{ width: 110 }}>{o.order_number}</div>
-                  <div style={{ flex: 1, minWidth: 120 }}>
-                    <div>{o.customer_name}</div>
-                    <div style={{ fontSize: 12, color: T.sub }}>{new Date(o.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
-                  </div>
-                  <span style={{ fontSize: 12, padding: '5px 12px', borderRadius: 999, background: T.glassStrong, color: st.color, border: `1px solid ${T.border}` }}>{st.label}</span>
-                  <div style={{ width: 120, textAlign: 'right', fontSize: 15, fontWeight: 500 }}>{fmt(o.total)} XOF</div>
-                </div>
-              );
-            })}
-          </section>
-        </>
-      )}
-    </AdminShell>
+        {/* Recent orders */}
+        <div className="table-wrap">
+          <div style={{ padding: '16px 24px', borderBottom: '1px solid #e8e5e0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 13, fontWeight: 500 }}>Dernières commandes</span>
+            <button className="btn-ghost btn-sm" onClick={() => navigate('/admin/orders')}>Tout voir</button>
+          </div>
+          <table>
+            <thead><tr><th>Commande</th><th>Client</th><th>Total</th><th>Statut</th><th>Date</th></tr></thead>
+            <tbody>
+              {data?.recentOrders?.map(o => (
+                <tr key={o.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/admin/orders`)}>
+                  <td style={{ color: '#9a7b4f' }}>{o.order_number}</td>
+                  <td style={{ color: '#1c1917' }}>{o.customer_name}</td>
+                  <td>{o.total?.toLocaleString('fr-FR')} €</td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div style={{ width: 6, height: 6, borderRadius: '50%', background: statusColor[o.status] || '#78716c' }} />
+                      <span style={{ fontSize: 12 }}>{statusLabel[o.status] || o.status}</span>
+                    </div>
+                  </td>
+                  <td style={{ color: '#a8a29e' }}>{new Date(o.created_at).toLocaleDateString('fr-FR')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }

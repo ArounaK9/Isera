@@ -3,6 +3,9 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { productsApi, categoriesApi, settingsApi } from '../api';
 import { useCart } from '../context/CartContext';
 import toast from 'react-hot-toast';
+import BlackFridayBar from '../components/BlackFridayBar';
+
+
 
 // ─── PALETTE ─────────────────────────────────────────────────────
 // --black:      #0a0908   textes principaux, fonds sombres
@@ -16,26 +19,26 @@ const WA = '22373722272';
 
 function msgRenseignement(p, variants = {}) {
   const varStr = Object.entries(variants).filter(([, v]) => v).map(([k, v]) => '  ' + k + ' : ' + v).join('\n');
-  return ['Demande de renseignement — Maison Kay','','* ' + p.name,'  Marque : ' + p.brand, p.reference ? '  Ref. : ' + p.reference : null, varStr || null,'  Prix : ' + (p.price || 0).toLocaleString('fr-FR') + ' XOF','  Voir le produit : https://maison-kay.com/product/' + p.id,'','Je souhaite obtenir des informations sur cet article.'].filter(l => l !== null).join('\n');
+  return ['Demande de renseignement — Maison Kay', '', '* ' + p.name, '  Marque : ' + p.brand, p.reference ? '  Ref. : ' + p.reference : null, varStr || null, '  Prix : ' + (p.price || 0).toLocaleString('fr-FR') + ' XOF', '  Voir le produit : https://maison-kay.com/product/' + p.id, '', 'Je souhaite obtenir des informations sur cet article.'].filter(l => l !== null).join('\n');
 }
 
 function msgCommande(p, variants = {}) {
   const varStr = Object.entries(variants).filter(([, v]) => v).map(([k, v]) => '  ' + k + ' : ' + v).join('\n');
-  return ['Commande — Maison Kay','','* ' + p.name,'  Marque : ' + p.brand, p.reference ? '  Ref. : ' + p.reference : null, varStr || null,'  Prix : ' + (p.price || 0).toLocaleString('fr-FR') + ' XOF','  Voir le produit : https://maison-kay.com/product/' + p.id,'','Je souhaite passer commande pour cet article.'].filter(l => l !== null).join('\n');
+  return ['Commande — Maison Kay', '', '* ' + p.name, '  Marque : ' + p.brand, p.reference ? '  Ref. : ' + p.reference : null, varStr || null, '  Prix : ' + (p.price || 0).toLocaleString('fr-FR') + ' XOF', '  Voir le produit : https://maison-kay.com/product/' + p.id, '', 'Je souhaite passer commande pour cet article.'].filter(l => l !== null).join('\n');
 }
 
 function msgPanier(items, total, name, phone, note) {
   const articleLines = items.map(i => {
     const vars = Object.entries(i.variant || {}).filter(([, v]) => v).map(([k, v]) => '  ' + k + ' : ' + v);
-    return ['* ' + i.product.name + (i.qty > 1 ? ' x' + i.qty : ''), ...vars,'  Prix : ' + (i.product.price * i.qty).toLocaleString('fr-FR') + ' XOF','  Voir : https://maison-kay.com/product/' + i.product.id].join('\n');
+    return ['* ' + i.product.name + (i.qty > 1 ? ' x' + i.qty : ''), ...vars, '  Prix : ' + (i.product.price * i.qty).toLocaleString('fr-FR') + ' XOF', '  Voir : https://maison-kay.com/product/' + i.product.id].join('\n');
   });
-  return ['Commande — Maison Kay','', name ? 'Nom : ' + name : null, phone ? 'WhatsApp : ' + phone : null,'','Articles :','',articleLines.join('\n\n'),'','Total : ' + total.toLocaleString('fr-FR') + ' XOF', note ? '\nNote : ' + note : null].filter(l => l !== null).join('\n').trim();
+  return ['Commande — Maison Kay', '', name ? 'Nom : ' + name : null, phone ? 'WhatsApp : ' + phone : null, '', 'Articles :', '', articleLines.join('\n\n'), '', 'Total : ' + total.toLocaleString('fr-FR') + ' XOF', note ? '\nNote : ' + note : null].filter(l => l !== null).join('\n').trim();
 }
 
 const openWa = (msg) => window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(msg), '_blank');
 
 // ─── HERO SLIDESHOW ──────────────────────────────────────────────
-const HERO_IMAGES = ['/montre.JPG','/parfum.JPG','/casquette.JPG','/lunette.JPG','/bague.JPG','/montre1.JPG','/lunette1.JPG','/bague1.JPG'];
+const HERO_IMAGES = ['/montre.JPG', '/parfum.JPG', '/casquette.JPG', '/lunette.JPG', '/bague.JPG', '/montre1.JPG', '/lunette1.JPG', '/bague1.JPG'];
 
 function HeroSlideshow() {
   const [current, setCurrent] = useState(0);
@@ -53,10 +56,10 @@ function HeroSlideshow() {
 }
 
 // ─── ICONES ──────────────────────────────────────────────────────
-const WaIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.522 5.851L.044 23.25a.75.75 0 00.916.916l5.4-1.478A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.716 9.716 0 01-4.964-1.364l-.357-.212-3.703 1.013 1.013-3.702-.213-.358A9.716 9.716 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/></svg>;
-const HeartIcon = ({ filled }) => <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? '#8b1c1c' : 'none'} stroke={filled ? '#8b1c1c' : 'currentColor'} strokeWidth="1.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>;
-const ChevLeft = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><polyline points="15 18 9 12 15 6"/></svg>;
-const ChevRight = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><polyline points="9 18 15 12 9 6"/></svg>;
+const WaIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" /><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.522 5.851L.044 23.25a.75.75 0 00.916.916l5.4-1.478A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.716 9.716 0 01-4.964-1.364l-.357-.212-3.703 1.013 1.013-3.702-.213-.358A9.716 9.716 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z" /></svg>;
+const HeartIcon = ({ filled }) => <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? '#8b1c1c' : 'none'} stroke={filled ? '#8b1c1c' : 'currentColor'} strokeWidth="1.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>;
+const ChevLeft = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><polyline points="15 18 9 12 15 6" /></svg>;
+const ChevRight = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><polyline points="9 18 15 12 9 6" /></svg>;
 
 // ─── PRODUCT CARD ─────────────────────────────────────────────────
 function ProductCard({ product: p }) {
@@ -76,10 +79,10 @@ function ProductCard({ product: p }) {
       <div style={{ position: 'relative', overflow: 'hidden', background: '#f0ece4', aspectRatio: '1/1' }}>
         {p.badge === 'new' && <span style={{ position: 'absolute', top: 10, left: 10, background: '#0a0908', color: '#faf8f4', fontSize: 8, letterSpacing: '0.2em', padding: '3px 8px', zIndex: 2, textTransform: 'uppercase', fontFamily: 'Jost, sans-serif' }}>Nouveau</span>}
         {p.badge === 'sale' && <span style={{ position: 'absolute', top: 10, left: 10, background: '#6b1c1c', color: '#faf8f4', fontSize: 8, letterSpacing: '0.2em', padding: '3px 8px', zIndex: 2, textTransform: 'uppercase', fontFamily: 'Jost, sans-serif' }}>Promo</span>}
-
+        {p.badge === 'blackfriday' && <span style={{ position: 'absolute', top: 12, left: 12, background: '#0a0908', color: '#d4b88a', border: '1px solid #b8985a', fontSize: 9, letterSpacing: '0.18em', padding: '4px 9px', zIndex: 2 }}>BLACK FRIDAY</span>}
         <button onClick={e => { e.stopPropagation(); add(p, {}); toast.success('Ajouté au panier !'); }}
           style={{ position: 'absolute', top: 10, right: 10, zIndex: 3, background: 'rgba(250,248,244,0.9)', border: '1px solid rgba(10,9,8,0.1)', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#0a0908' }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 01-8 0" /></svg>
         </button>
 
         {p.images?.[0]
@@ -104,9 +107,41 @@ function ProductCard({ product: p }) {
         <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 17, color: '#0a0908', marginBottom: 8, lineHeight: 1.25 }}>
           {p.name}
         </div>
-        <div style={{ fontSize: 13, color: '#0a0908', marginBottom: 8, fontFamily: 'Jost, sans-serif', fontWeight: 300 }}>
-          {p.price?.toLocaleString('fr-FR')} XOF
-          {pct && <span style={{ marginLeft: 8, fontSize: 10, color: '#6b1c1c' }}>−{pct}%</span>}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 9,
+          flexWrap: 'wrap',
+          marginBottom: 8,
+          fontFamily: 'Jost, sans-serif'
+        }}>
+          <span style={{
+            fontSize: 15,
+            color: '#0a0908',
+            fontWeight: 500
+          }}>
+            {Number(p.price).toLocaleString('fr-FR')} XOF
+          </span>
+
+          {p.price_old > p.price && (
+            <>
+              <span style={{
+                fontSize: 12,
+                color: '#8b8580',
+                textDecoration: 'line-through'
+              }}>
+                {Number(p.price_old).toLocaleString('fr-FR')} XOF
+              </span>
+
+              <span style={{
+                fontSize: 10,
+                color: '#8b1c1c',
+                fontWeight: 600
+              }}>
+                -{pct}%
+              </span>
+            </>
+          )}
         </div>
         <div style={{ fontSize: 8, letterSpacing: '0.18em', color: '#b8985a', textTransform: 'uppercase', fontFamily: 'Jost, sans-serif', display: 'flex', alignItems: 'center', gap: 5 }}>
           ✓ Authenticité vérifiée
@@ -214,10 +249,10 @@ export function Home() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    productsApi.list({ featured: true, limit: 12 }).then(r => setFeatured(Array.isArray(r.data) ? r.data : (r.data.products || []))).catch(() => {});
-    productsApi.list({ is_new: true, limit: 12 }).then(r => setNewest(Array.isArray(r.data) ? r.data : (r.data.products || []))).catch(() => {});
-    productsApi.list({ limit: 20 }).then(r => setAllProds(Array.isArray(r.data) ? r.data : (r.data.products || []))).catch(() => {});
-    settingsApi.get().then(r => setSettings(r.data)).catch(() => {});
+    productsApi.list({ featured: true, limit: 12 }).then(r => setFeatured(Array.isArray(r.data) ? r.data : (r.data.products || []))).catch(() => { });
+    productsApi.list({ is_new: true, limit: 12 }).then(r => setNewest(Array.isArray(r.data) ? r.data : (r.data.products || []))).catch(() => { });
+    productsApi.list({ limit: 20 }).then(r => setAllProds(Array.isArray(r.data) ? r.data : (r.data.products || []))).catch(() => { });
+    settingsApi.get().then(r => setSettings(r.data)).catch(() => { });
   }, []);
 
   const s = settings;
@@ -250,8 +285,11 @@ export function Home() {
         <div style={{ position: 'absolute', bottom: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 2, width: 1, height: 40, background: 'linear-gradient(to bottom, rgba(184,152,90,0.5), transparent)' }} />
       </section>
 
+      <BlackFridayBar />
+
       {/* ── STATEMENT ── */}
       <section style={{ padding: '80px 40px', textAlign: 'center', background: '#faf8f4' }}>
+
         <div style={{ fontSize: 8, letterSpacing: '0.45em', color: '#b8985a', textTransform: 'uppercase', marginBottom: 24, fontFamily: 'Jost, sans-serif' }}>La Maison</div>
         <p style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 'clamp(20px, 5vw, 30px)', fontWeight: 300, color: '#0a0908', lineHeight: 1.5, maxWidth: 620, margin: '0 auto 32px', fontStyle: 'italic' }}>
           "Maison Kay imagine une nouvelle expression de l'élégance, où chaque pièce devient une signature."
@@ -308,9 +346,9 @@ export function Home() {
         {/* Rangée 2 : 3 colonnes égales */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>
           {[
-            { name: 'Bijoux',      slug: 'bijoux',      tagline: 'Le détail fait la différence.',  photo: '/bague.JPG' },
-            { name: 'Lunettes',    slug: 'lunettes',    tagline: 'Le regard, d\'abord.',            photo: '/lunette.JPG' },
-            { name: 'Accessoires', slug: 'accessoires', tagline: "L'essentiel, sans compromis.",   photo: '/casquette.JPG' },
+            { name: 'Bijoux', slug: 'bijoux', tagline: 'Le détail fait la différence.', photo: '/bague.JPG' },
+            { name: 'Lunettes', slug: 'lunettes', tagline: 'Le regard, d\'abord.', photo: '/lunette.JPG' },
+            { name: 'Accessoires', slug: 'accessoires', tagline: "L'essentiel, sans compromis.", photo: '/casquette.JPG' },
           ].map(cat => (
             <div key={cat.slug} onClick={() => navigate('/catalogue?category=' + cat.slug)}
               style={{ position: 'relative', height: 'clamp(180px, 30vw, 320px)', overflow: 'hidden', cursor: 'pointer', background: '#141410' }}>
@@ -418,7 +456,7 @@ export function Catalogue() {
     const so = searchParams.get('sort') || '';
     const ba = searchParams.get('badge') || '';
     setSearch(s); setCatFilter(cat); setSort(so); setBadge(ba); setGenre('');
-    categoriesApi.list().then(r => setCategories(Array.isArray(r.data) ? r.data : (r.data.categories || []))).catch(() => {});
+    categoriesApi.list().then(r => setCategories(Array.isArray(r.data) ? r.data : (r.data.categories || []))).catch(() => { });
     setLoading(true);
     const p = {};
     if (s) p.search = s; if (cat) p.category = cat; if (so) p.sort = so; if (ba) p.badge = ba;
@@ -441,7 +479,7 @@ export function Catalogue() {
       {/* Header */}
       <div style={{ background: '#faf8f4', borderBottom: '1px solid rgba(10,9,8,0.06)', padding: '48px 24px 32px' }}>
         <div style={{ fontSize: 8, letterSpacing: '0.45em', color: '#b8985a', textTransform: 'uppercase', marginBottom: 12, fontFamily: 'Jost, sans-serif' }}>Collection</div>
-        <h1 style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 'clamp(28px, 7vw, 48px)', fontWeight: 300, color: '#0a0908' }}>Toutes nos pièces</h1>
+        {badge === 'blackfriday' ? 'Black Friday' : 'Toutes nos pièces'}
       </div>
 
       {/* Filtres sticky */}
@@ -458,7 +496,7 @@ export function Catalogue() {
           <div style={{ width: 1, height: 20, background: 'rgba(10,9,8,0.1)', flexShrink: 0 }} />
           <button onClick={() => setFilterOpen(f => !f)}
             style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', border: '1px solid', borderRadius: 0, cursor: 'pointer', fontFamily: 'Jost, sans-serif', fontSize: 9, letterSpacing: '0.18em', textTransform: 'uppercase', flexShrink: 0, transition: 'all 0.2s', borderColor: filterOpen || activeFilters > 0 ? '#0a0908' : 'rgba(10,9,8,0.15)', background: filterOpen || activeFilters > 0 ? '#0a0908' : 'transparent', color: filterOpen || activeFilters > 0 ? '#faf8f4' : '#6b6560' }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3"><line x1="4" y1="6" x2="20" y2="6" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="11" y1="18" x2="13" y2="18" /></svg>
             Filtres {activeFilters > 0 && `(${activeFilters})`}
           </button>
         </div>
@@ -469,7 +507,7 @@ export function Catalogue() {
               style={{ width: '100%', border: 'none', borderBottom: '1px solid rgba(10,9,8,0.15)', background: 'transparent', fontSize: 13, color: '#0a0908', outline: 'none', padding: '8px 0', fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', letterSpacing: '0.03em' }} />
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ fontSize: 8, letterSpacing: '0.25em', color: '#6b6560', textTransform: 'uppercase', marginRight: 4, fontFamily: 'Jost, sans-serif' }}>Genre :</span>
-              {[['Tous',''],['Homme','Homme'],['Femme','Femme']].map(([label, val]) => (
+              {[['Tous', ''], ['Homme', 'Homme'], ['Femme', 'Femme']].map(([label, val]) => (
                 <button key={val} onClick={() => setGenre(val)}
                   style={{ padding: '6px 14px', fontSize: 9, letterSpacing: '0.15em', border: '1px solid', cursor: 'pointer', fontFamily: 'Jost, sans-serif', textTransform: 'uppercase', transition: 'all 0.2s', borderColor: genre === val ? '#0a0908' : 'rgba(10,9,8,0.15)', background: genre === val ? '#0a0908' : 'transparent', color: genre === val ? '#faf8f4' : '#6b6560' }}>{label}</button>
               ))}
@@ -507,16 +545,16 @@ export function Catalogue() {
           ? <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}><div className="loader-ring" /></div>
           : products.length === 0
             ? <div style={{ textAlign: 'center', padding: '80px 32px' }}>
-                <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 32, color: 'rgba(10,9,8,0.15)', marginBottom: 20 }}>◎</div>
-                <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22, color: '#6b6560', marginBottom: 24 }}>Aucun résultat</div>
-                <button onClick={() => { setSearch(''); setCatFilter(''); setSort(''); setBadge(''); setGenre(''); }}
-                  style={{ padding: '10px 28px', background: 'transparent', border: '1px solid rgba(10,9,8,0.2)', color: '#0a0908', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Jost, sans-serif' }}>
-                  Réinitialiser
-                </button>
-              </div>
+              <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 32, color: 'rgba(10,9,8,0.15)', marginBottom: 20 }}>◎</div>
+              <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22, color: '#6b6560', marginBottom: 24 }}>Aucun résultat</div>
+              <button onClick={() => { setSearch(''); setCatFilter(''); setSort(''); setBadge(''); setGenre(''); }}
+                style={{ padding: '10px 28px', background: 'transparent', border: '1px solid rgba(10,9,8,0.2)', color: '#0a0908', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Jost, sans-serif' }}>
+                Réinitialiser
+              </button>
+            </div>
             : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '32px 16px' }}>
-                {products.map(p => <ProductCard key={p.id} product={p} />)}
-              </div>}
+              {products.map(p => <ProductCard key={p.id} product={p} />)}
+            </div>}
       </div>
     </div>
   );
@@ -685,10 +723,10 @@ export function ProductDetail() {
 
         {/* Garanties */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          {[['Retours 30 jours','Sans condition'],['Authenticité','Certificat inclus'],['Garantie','Service agréé'],['Conseiller dédié','Via WhatsApp']].map(([t, sub]) => (
+          {[['Retours 30 jours', 'Sans condition'], ['Authenticité', 'Certificat inclus'], ['Garantie', 'Service agréé'], ['Conseiller dédié', 'Via WhatsApp']].map(([t, sub]) => (
             <div key={t} style={{ padding: '14px', background: '#faf8f4', border: '1px solid rgba(10,9,8,0.06)' }}>
               <div style={{ fontSize: 9, color: '#0a0908', marginBottom: 3, fontFamily: 'Jost, sans-serif', letterSpacing: '0.05em' }}>✓ {t}</div>
-              <div style={{ fontSize: 10, color: '#6b6560', fontFamily: 'Jost, sans-serif', fontWeight: 300, fontStyle: 'italic', fontFamily: 'Cormorant Garamond, serif' }}>{sub}</div>
+              <div style={{ fontSize: 10, color: '#6b6560', fontWeight: 300, fontStyle: 'italic', fontFamily: 'Cormorant Garamond, serif' }}>{sub}</div>
             </div>
           ))}
         </div>
