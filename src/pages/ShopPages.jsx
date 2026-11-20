@@ -258,7 +258,10 @@ export function Home() {
   const s = settings;
 
   return (
+    
     <div style={{ background: '#f5f0e8' }}>
+      <BlackFridayBar />
+
 
       {/* ── HERO plein écran ── */}
       <section style={{ position: 'relative', height: '100vh', minHeight: 600, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
