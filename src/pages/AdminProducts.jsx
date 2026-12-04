@@ -16,6 +16,11 @@ export default function AdminProducts() {
   const [deleteId, setDeleteId] = useState(null);
   const navigate = useNavigate();
 
+  const handleEdit = (id) => {
+  sessionStorage.setItem('adminProductsScrollY', String(window.scrollY));
+  navigate(`/admin/products/${id}/edit`);
+};
+
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
@@ -31,6 +36,23 @@ export default function AdminProducts() {
   }, [search, catFilter, statusFilter]);
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
+  useEffect(() => {
+  if (loading) return;
+
+  const savedScroll = sessionStorage.getItem('adminProductsScrollY');
+
+  if (savedScroll !== null) {
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: Number(savedScroll),
+        left: 0,
+        behavior: 'instant'
+      });
+
+      sessionStorage.removeItem('adminProductsScrollY');
+    });
+  }
+}, [loading]);
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -148,7 +170,12 @@ export default function AdminProducts() {
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: 8 }}>
-                        <button className="btn-ghost btn-sm" onClick={() => navigate(`/admin/products/${p.id}/edit`)}>Éditer</button>
+                        <button
+  className="btn-ghost btn-sm"
+  onClick={() => handleEdit(p.id)}
+>
+  Éditer
+</button>
                         <button className="btn-ghost btn-sm" onClick={() => toggleStatus(p.id, p.status)}>
                           {p.status === 'active' ? 'Désactiver' : 'Activer'}
                         </button>

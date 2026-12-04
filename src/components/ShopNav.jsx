@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { settingsApi } from '../api';
 import { useMenuCategories, useBlackFriday } from './useStoreMenu';
@@ -17,10 +17,10 @@ const MAISON = [
 
 export default function ShopNav() {
   const cats = useMenuCategories();
-const bf = useBlackFriday();
+//const bf = useBlackFriday();
 
 const ALL_CATS = [
-  ...(bf.active ? [{ label: 'Black Friday', path: '/catalogue?badge=blackfriday' }] : []),
+  /*...(bf.active ? [{ label: 'Black Friday', path: '/catalogue?badge=blackfriday' }] : []),*/
   ...cats,
   { label: 'Nouveautés', path: '/catalogue?sort=newest' },
   { label: 'Promotions', path: '/catalogue?badge=sale' },
@@ -30,14 +30,29 @@ const ALL_CATS = [
   const [menuOpen,   setMenuOpen]   = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search,     setSearch]     = useState('');
-  const [heroMode,   setHeroMode]   = useState(true);
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    const onScroll = () => setHeroMode(window.scrollY < 60);
-    window.addEventListener('scroll', onScroll);
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+ const location = useLocation();
+const navigate = useNavigate();
+
+const isHome = location.pathname === '/';
+
+const [heroMode, setHeroMode] = useState(
+  window.location.pathname === '/' && window.scrollY < 60
+);
+
+useEffect(() => {
+  const onScroll = () => {
+    setHeroMode(isHome && window.scrollY < 60);
+  };
+
+  onScroll();
+
+  window.addEventListener('scroll', onScroll);
+
+  return () => {
+    window.removeEventListener('scroll', onScroll);
+  };
+}, [isHome]);
 
   const go = path => { navigate(path); setMenuOpen(false); setSearchOpen(false); };
 
@@ -111,6 +126,35 @@ const ALL_CATS = [
 
           {/* Icônes droite */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginLeft: 'auto' }}>
+            <button
+  onClick={() => go('/')}
+  aria-label="Retour à l'accueil"
+  title="Accueil"
+  style={{
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    color: iconColor,
+    padding: 4,
+    display: 'flex',
+    alignItems: 'center'
+  }}
+>
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="m3 10 9-7 9 7" />
+    <path d="M5 9v12h14V9" />
+    <path d="M9 21v-7h6v7" />
+  </svg>
+</button>
             <button onClick={() => setSearchOpen(s => !s)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: iconColor, padding: 4, display: 'flex', alignItems: 'center', transition: 'color 0.4s' }}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>

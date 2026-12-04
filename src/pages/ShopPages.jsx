@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useParams, useLocation } from 'react-router-dom';
 import { productsApi, categoriesApi, settingsApi } from '../api';
 import { useCart } from '../context/CartContext';
 import toast from 'react-hot-toast';
@@ -42,18 +42,44 @@ const HERO_IMAGES = ['/montre.JPG', '/parfum.JPG', '/casquette.JPG', '/lunette.J
 
 function HeroSlideshow() {
   const [current, setCurrent] = useState(0);
+
   useEffect(() => {
-    const t = setInterval(() => setCurrent(i => (i + 1) % HERO_IMAGES.length), 4500);
+    const t = setInterval(() => {
+      setCurrent(i => (i + 1) % HERO_IMAGES.length);
+    }, 4500);
+
     return () => clearInterval(t);
   }, []);
+
   return (
-    <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+    <div style={{
+      position: 'absolute',
+      inset: 0,
+      zIndex: 0,
+      overflow: 'hidden'
+    }}>
       {HERO_IMAGES.map((src, i) => (
-        <img key={src} src={src} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: i === current ? 1 : 0, transition: 'opacity 1.8s ease-in-out' }} />
+        <img
+          key={src}
+          src={src}
+          alt=""
+          style={{
+            position: 'absolute',
+            width: '100%',
+            height: '100%',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            objectFit: 'contain',
+            opacity: i === current ? 1 : 0,
+            transition: 'opacity 1.8s ease-in-out'
+          }}
+        />
       ))}
     </div>
   );
 }
+
 
 // ─── ICONES ──────────────────────────────────────────────────────
 const WaIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z" /><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.522 5.851L.044 23.25a.75.75 0 00.916.916l5.4-1.478A11.95 11.95 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.716 9.716 0 01-4.964-1.364l-.357-.212-3.703 1.013 1.013-3.702-.213-.358A9.716 9.716 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z" /></svg>;
@@ -64,6 +90,7 @@ const ChevRight = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="no
 // ─── PRODUCT CARD ─────────────────────────────────────────────────
 function ProductCard({ product: p }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [hov, setHov] = useState(false);
   const { add } = useCart();
   const pct = p.price_old ? Math.round((1 - p.price / p.price_old) * 100) : null;
@@ -72,14 +99,16 @@ function ProductCard({ product: p }) {
     <article
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
-      onClick={() => navigate('/product/' + p.id)}
+      onClick={() => navigate('/product/' + p.id, {
+        state: { from: location.pathname + location.search }
+      })}
       style={{ background: '#faf8f4', cursor: 'pointer', position: 'relative' }}>
 
       {/* Image */}
       <div style={{ position: 'relative', overflow: 'hidden', background: '#f0ece4', aspectRatio: '1/1' }}>
         {p.badge === 'new' && <span style={{ position: 'absolute', top: 10, left: 10, background: '#0a0908', color: '#faf8f4', fontSize: 8, letterSpacing: '0.2em', padding: '3px 8px', zIndex: 2, textTransform: 'uppercase', fontFamily: 'Jost, sans-serif' }}>Nouveau</span>}
         {p.badge === 'sale' && <span style={{ position: 'absolute', top: 10, left: 10, background: '#6b1c1c', color: '#faf8f4', fontSize: 8, letterSpacing: '0.2em', padding: '3px 8px', zIndex: 2, textTransform: 'uppercase', fontFamily: 'Jost, sans-serif' }}>Promo</span>}
-        {p.badge === 'blackfriday' && <span style={{ position: 'absolute', top: 12, left: 12, background: '#0a0908', color: '#d4b88a', border: '1px solid #b8985a', fontSize: 9, letterSpacing: '0.18em', padding: '4px 9px', zIndex: 2 }}>BLACK FRIDAY</span>}
+        {/*p.badge === 'blackfriday' && <span style={{ position: 'absolute', top: 12, left: 12, background: '#0a0908', color: '#d4b88a', border: '1px solid #b8985a', fontSize: 9, letterSpacing: '0.18em', padding: '4px 9px', zIndex: 2 }}>BLACK FRIDAY</span>*/}
         <button onClick={e => { e.stopPropagation(); add(p, {}); toast.success('Ajouté au panier !'); }}
           style={{ position: 'absolute', top: 10, right: 10, zIndex: 3, background: 'rgba(250,248,244,0.9)', border: '1px solid rgba(10,9,8,0.1)', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#0a0908' }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" /><line x1="3" y1="6" x2="21" y2="6" /><path d="M16 10a4 4 0 01-8 0" /></svg>
@@ -258,9 +287,9 @@ export function Home() {
   const s = settings;
 
   return (
-    
+
     <div style={{ background: '#f5f0e8' }}>
-      <BlackFridayBar />
+     
 
 
       {/* ── HERO plein écran ── */}
@@ -288,7 +317,7 @@ export function Home() {
         <div style={{ position: 'absolute', bottom: 28, left: '50%', transform: 'translateX(-50%)', zIndex: 2, width: 1, height: 40, background: 'linear-gradient(to bottom, rgba(184,152,90,0.5), transparent)' }} />
       </section>
 
-      <BlackFridayBar />
+      
 
       {/* ── STATEMENT ── */}
       <section style={{ padding: '80px 40px', textAlign: 'center', background: '#faf8f4' }}>
@@ -441,48 +470,127 @@ export function Home() {
 }
 
 // ─── CATALOGUE ────────────────────────────────────────────────────
+
 export function Catalogue() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [catFilter, setCatFilter] = useState('');
-  const [sort, setSort] = useState('');
-  const [searchParams] = useSearchParams();
-  const [genre, setGenre] = useState('');
-  const [badge, setBadge] = useState('');
-  const [filterOpen, setFilterOpen] = useState(false);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [catFilter, setCatFilter] = useState(searchParams.get('category') || '');
+  const [sort, setSort] = useState(searchParams.get('sort') || '');
+  const [genre, setGenre] = useState(searchParams.get('genre') || '');
+  const [badge, setBadge] = useState(searchParams.get('badge') || '');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [sizeFilter, setSizeFilter] = useState(
+    (searchParams.get('size') || '').split(',').filter(Boolean)
+  );
+
+  // Mettre à jour les filtres dans l'URL
+  const updateFilter = (key, value) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+
+      if (value) {
+        next.set(key, value);
+      } else {
+        next.delete(key);
+      }
+
+      return next;
+    }, { replace: true });
+  };
+
+  // Charger les catégories
+  useEffect(() => {
+    categoriesApi.list()
+      .then(r => setCategories(
+        Array.isArray(r.data) ? r.data : (r.data.categories || [])
+      ))
+      .catch(() => { });
+  }, []);
+
+  // Restaurer les filtres et charger les produits
   useEffect(() => {
     const s = searchParams.get('search') || '';
     const cat = searchParams.get('category') || '';
     const so = searchParams.get('sort') || '';
     const ba = searchParams.get('badge') || '';
-    setSearch(s); setCatFilter(cat); setSort(so); setBadge(ba); setGenre('');
-    categoriesApi.list().then(r => setCategories(Array.isArray(r.data) ? r.data : (r.data.categories || []))).catch(() => { });
+    const ge = searchParams.get('genre') || '';
+    const sizes = (searchParams.get('size') || '').split(',').filter(Boolean);
+
+    setSearch(s);
+    setCatFilter(cat);
+    setSort(so);
+    setBadge(ba);
+    setGenre(ge);
+    setSizeFilter(sizes);
+
+    const params = {};
+    if (s) params.search = s;
+    if (cat) params.category = cat;
+    if (so) params.sort = so;
+    if (ba) params.badge = ba;
+    if (ge) params.genre = ge;
+
     setLoading(true);
-    const p = {};
-    if (s) p.search = s; if (cat) p.category = cat; if (so) p.sort = so; if (ba) p.badge = ba;
-    productsApi.list(p).then(r => setProducts(Array.isArray(r.data) ? r.data : (r.data.products || []))).finally(() => setLoading(false));
+
+    productsApi.list(params)
+      .then(r => setProducts(
+        Array.isArray(r.data) ? r.data : (r.data.products || [])
+      ))
+      .catch(() => setProducts([]))
+      .finally(() => setLoading(false));
+
   }, [searchParams]);
 
-  useEffect(() => {
-    setLoading(true);
-    const s = searchParams.get('search') || '';
-    const ba = searchParams.get('badge') || '';
-    const p = {};
-    if (s) p.search = s; if (catFilter) p.category = catFilter; if (sort) p.sort = sort; if (ba) p.badge = ba; if (genre) p.genre = genre;
-    productsApi.list(p).then(r => setProducts(Array.isArray(r.data) ? r.data : (r.data.products || []))).finally(() => setLoading(false));
-  }, [genre, catFilter, sort, search, badge]);
+  const activeFilters = [
+    genre,
+    catFilter,
+    badge,
+    sort,
+    search,
+    sizeFilter.length
+  ].filter(Boolean).length;
+  const availableSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
-  const activeFilters = [genre, badge === 'sale' ? 'sale' : '', sort, search].filter(Boolean).length;
+const filteredProducts = products.filter(p => {
+  const categoryFilter = searchParams.get('category');
+  const badgeFilter = searchParams.get('badge');
 
+  // Filtre Black Friday
+  //const isBlackFriday =
+   // categoryFilter === 'black-friday' ||
+   // badgeFilter === 'blackfriday';
+
+  //if (isBlackFriday && (p.badge || '').toLowerCase() !== 'blackfriday') {
+    //return false;
+ // }
+
+  // Filtre des tailles
+  if (sizeFilter.length > 0) {
+  const productSizes = (p.variants || [])
+    .filter(v => v.name?.trim().toLowerCase() === 'taille')
+    .flatMap(v => Array.isArray(v.options) ? v.options : [])
+    .map(size => String(size).trim().toUpperCase());
+
+  if (!sizeFilter.some(size =>
+    productSizes.includes(String(size).trim().toUpperCase())
+  )) {
+    return false;
+  }
+}
+
+  return true;
+});
   return (
     <div style={{ background: '#f5f0e8' }}>
       {/* Header */}
       <div style={{ background: '#faf8f4', borderBottom: '1px solid rgba(10,9,8,0.06)', padding: '48px 24px 32px' }}>
         <div style={{ fontSize: 8, letterSpacing: '0.45em', color: '#b8985a', textTransform: 'uppercase', marginBottom: 12, fontFamily: 'Jost, sans-serif' }}>Collection</div>
-        {badge === 'blackfriday' ? 'Black Friday' : 'Toutes nos pièces'}
+        {/*badge === 'blackfriday' ? 'Black Friday' : 'Toutes nos pièces'*/}
       </div>
 
       {/* Filtres sticky */}
@@ -490,7 +598,7 @@ export function Catalogue() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px' }}>
           <div style={{ flex: 1, overflowX: 'auto', display: 'flex', scrollbarWidth: 'none' }}>
             {[{ name: 'Tout', slug: '' }, ...categories].map(c => (
-              <button key={c.slug ?? 'all'} onClick={() => setCatFilter(c.slug || '')}
+              <button key={c.slug ?? 'all'} onClick={() => updateFilter('category', c.slug || '')}
                 style={{ padding: '12px 14px', fontSize: 9, letterSpacing: '0.18em', border: 'none', borderBottom: catFilter === (c.slug || '') ? '1px solid #0a0908' : '1px solid transparent', cursor: 'pointer', fontFamily: 'Jost, sans-serif', transition: 'all 0.2s', textTransform: 'uppercase', whiteSpace: 'nowrap', background: 'transparent', color: catFilter === (c.slug || '') ? '#0a0908' : '#6b6560', fontWeight: catFilter === (c.slug || '') ? 400 : 300 }}>
                 {c.name}
               </button>
@@ -506,21 +614,73 @@ export function Catalogue() {
 
         {filterOpen && (
           <div style={{ padding: '20px 16px', borderTop: '1px solid rgba(10,9,8,0.06)', background: '#f5f0e8', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <input type="text" placeholder="Rechercher une pièce…" value={search} onChange={e => setSearch(e.target.value)}
+            <input type="text" placeholder="Rechercher une pièce…" value={search} onChange={e => updateFilter('search', e.target.value)}
               style={{ width: '100%', border: 'none', borderBottom: '1px solid rgba(10,9,8,0.15)', background: 'transparent', fontSize: 13, color: '#0a0908', outline: 'none', padding: '8px 0', fontFamily: 'Cormorant Garamond, serif', fontStyle: 'italic', letterSpacing: '0.03em' }} />
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ fontSize: 8, letterSpacing: '0.25em', color: '#6b6560', textTransform: 'uppercase', marginRight: 4, fontFamily: 'Jost, sans-serif' }}>Genre :</span>
               {[['Tous', ''], ['Homme', 'Homme'], ['Femme', 'Femme']].map(([label, val]) => (
-                <button key={val} onClick={() => setGenre(val)}
+                <button key={val} onClick={() => updateFilter('genre', val)}
                   style={{ padding: '6px 14px', fontSize: 9, letterSpacing: '0.15em', border: '1px solid', cursor: 'pointer', fontFamily: 'Jost, sans-serif', textTransform: 'uppercase', transition: 'all 0.2s', borderColor: genre === val ? '#0a0908' : 'rgba(10,9,8,0.15)', background: genre === val ? '#0a0908' : 'transparent', color: genre === val ? '#faf8f4' : '#6b6560' }}>{label}</button>
               ))}
             </div>
+            {/* Filtre par taille */}
+{availableSizes.length > 0 && (
+  <div style={{
+    display: 'flex',
+    gap: 8,
+    alignItems: 'center',
+    flexWrap: 'wrap'
+  }}>
+    <span style={{
+      fontSize: 8,
+      letterSpacing: '0.25em',
+      color: '#6b6560',
+      textTransform: 'uppercase',
+      marginRight: 4,
+      fontFamily: 'Jost, sans-serif'
+    }}>
+      Taille :
+    </span>
+
+    {availableSizes.map(size => (
+      <button
+        key={size}
+        onClick={() => {
+          const nextSizes = sizeFilter.includes(size)
+            ? sizeFilter.filter(s => s !== size)
+            : [...sizeFilter, size];
+
+          setSizeFilter(nextSizes);
+          updateFilter('size', nextSizes.join(','));
+        }}
+        style={{
+          padding: '6px 12px',
+          fontSize: 9,
+          border: '1px solid',
+          borderColor: sizeFilter.includes(size)
+            ? '#0a0908'
+            : 'rgba(10,9,8,0.15)',
+          background: sizeFilter.includes(size)
+            ? '#0a0908'
+            : 'transparent',
+          color: sizeFilter.includes(size)
+            ? '#faf8f4'
+            : '#6b6560',
+          cursor: 'pointer',
+          fontFamily: 'Jost, sans-serif'
+        }}
+      >
+        {size}
+      </button>
+    ))}
+  </div>
+)}
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button onClick={() => setBadge(badge === 'sale' ? '' : 'sale')}
+              <button onClick={() => updateFilter('badge', badge === 'sale' ? '' : 'sale')}
                 style={{ padding: '6px 14px', fontSize: 9, letterSpacing: '0.15em', border: '1px solid', cursor: 'pointer', fontFamily: 'Jost, sans-serif', textTransform: 'uppercase', borderColor: badge === 'sale' ? '#6b1c1c' : 'rgba(10,9,8,0.15)', background: badge === 'sale' ? '#6b1c1c' : 'transparent', color: badge === 'sale' ? '#faf8f4' : '#6b6560' }}>
                 Promotions
               </button>
-              <select value={sort} onChange={e => setSort(e.target.value)}
+              <select value={sort} onChange={e => updateFilter('sort', e.target.value)}
                 style={{ flex: 1, minWidth: 140, border: '1px solid rgba(10,9,8,0.15)', background: 'transparent', fontSize: 9, color: '#6b6560', padding: '6px 10px', fontFamily: 'Jost, sans-serif', letterSpacing: '0.1em', outline: 'none' }}>
                 <option value="">Trier par</option>
                 <option value="price-asc">Prix croissant</option>
@@ -530,8 +690,25 @@ export function Catalogue() {
               </select>
             </div>
             {activeFilters > 0 && (
-              <button onClick={() => { setSearch(''); setCatFilter(''); setSort(''); setBadge(''); setGenre(''); setFilterOpen(false); }}
-                style={{ alignSelf: 'flex-start', padding: '6px 14px', fontSize: 9, letterSpacing: '0.15em', border: '1px solid rgba(10,9,8,0.15)', background: 'transparent', color: '#6b6560', cursor: 'pointer', fontFamily: 'Jost, sans-serif', textTransform: 'uppercase' }}>
+              <button
+                onClick={() => {
+  setSearchParams({});
+  setSizeFilter([]);
+  setFilterOpen(false);
+}}
+                style={{
+                  alignSelf: 'flex-start',
+                  padding: '6px 14px',
+                  fontSize: 9,
+                  letterSpacing: '0.15em',
+                  border: '1px solid rgba(10,9,8,0.15)',
+                  background: 'transparent',
+                  color: '#6b6560',
+                  cursor: 'pointer',
+                  fontFamily: 'Jost, sans-serif',
+                  textTransform: 'uppercase'
+                }}
+              >
                 ✕ Réinitialiser
               </button>
             )}
@@ -542,21 +719,36 @@ export function Catalogue() {
       {/* Produits */}
       <div style={{ padding: '32px 16px 80px' }}>
         <div style={{ fontSize: 9, color: '#6b6560', marginBottom: 20, letterSpacing: '0.1em', fontFamily: 'Jost, sans-serif' }}>
-          {products.length} résultat{products.length > 1 ? 's' : ''}
+          {filteredProducts.length} résultat{filteredProducts.length > 1 ? 's' : ''}
         </div>
         {loading
           ? <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}><div className="loader-ring" /></div>
-          : products.length === 0
+          : filteredProducts.length === 0
             ? <div style={{ textAlign: 'center', padding: '80px 32px' }}>
               <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 32, color: 'rgba(10,9,8,0.15)', marginBottom: 20 }}>◎</div>
               <div style={{ fontFamily: 'Cormorant Garamond, serif', fontSize: 22, color: '#6b6560', marginBottom: 24 }}>Aucun résultat</div>
-              <button onClick={() => { setSearch(''); setCatFilter(''); setSort(''); setBadge(''); setGenre(''); }}
-                style={{ padding: '10px 28px', background: 'transparent', border: '1px solid rgba(10,9,8,0.2)', color: '#0a0908', fontSize: 9, letterSpacing: '0.2em', textTransform: 'uppercase', cursor: 'pointer', fontFamily: 'Jost, sans-serif' }}>
+              <button
+                onClick={() => {
+  setSearchParams({});
+  setSizeFilter([]);
+}}
+                style={{
+                  padding: '10px 28px',
+                  background: 'transparent',
+                  border: '1px solid rgba(10,9,8,0.2)',
+                  color: '#0a0908',
+                  fontSize: 9,
+                  letterSpacing: '0.2em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  fontFamily: 'Jost, sans-serif'
+                }}
+              >
                 Réinitialiser
               </button>
             </div>
             : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '32px 16px' }}>
-              {products.map(p => <ProductCard key={p.id} product={p} />)}
+              {filteredProducts.map(p => <ProductCard key={p.id} product={p} />)}
             </div>}
       </div>
     </div>
@@ -567,6 +759,8 @@ export function Catalogue() {
 export function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const catalogueUrl = location.state?.from || '/catalogue';
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [imgIdx, setImgIdx] = useState(0);
@@ -577,9 +771,17 @@ export function ProductDetail() {
   const touchStartX = useRef(null);
 
   useEffect(() => {
+  window.scrollTo({
+    top: 0,
+    left: 0,
+    behavior: 'instant'
+  });
+}, []);
+
+  useEffect(() => {
     setImgIdx(0); setVariants({});
-    productsApi.get(id).then(r => setProduct(r.data)).catch(() => navigate('/catalogue')).finally(() => setLoading(false));
-  }, [id]);
+    productsApi.get(id).then(r => setProduct(r.data)).catch(() => navigate(catalogueUrl)).finally(() => setLoading(false));
+  }, [id, catalogueUrl]);
 
   if (loading) return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '70vh', background: '#f5f0e8' }}><div className="loader-ring" /></div>;
   if (!product) return null;
@@ -608,7 +810,7 @@ export function ProductDetail() {
       <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(10,9,8,0.06)', fontSize: 9, color: '#6b6560', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', letterSpacing: '0.15em', textTransform: 'uppercase', fontFamily: 'Jost, sans-serif', background: '#faf8f4' }}>
         <span onClick={() => navigate('/')} style={{ cursor: 'pointer' }}>Maison Kay</span>
         <span style={{ color: '#b8985a' }}>—</span>
-        <span onClick={() => navigate('/catalogue')} style={{ cursor: 'pointer' }}>{product.category_name || 'Catalogue'}</span>
+        <span onClick={() => navigate(catalogueUrl)} style={{ cursor: 'pointer' }}>{product.category_name || 'Catalogue'}</span>
       </div>
 
       {/* Galerie */}
